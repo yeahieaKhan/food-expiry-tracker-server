@@ -61,12 +61,84 @@ async function run() {
       res.send(result);
     });
 
+    // // expiriy date get
+    // app.get("/upcoming-expiry-foods", async (req, res) => {
+    //   try {
+    //     const foods = await foodStored
+    //       .find()
+    //       .sort({ expiryDate: 1 }) // 1 = ascending, soonest date first
+    //       .limit(6) // limit to 6 items
+    //       .toArray();
+
+    //     res.send(foods);
+    //   } catch (error) {
+    //     console.error("Error fetching upcoming expiry foods:", error);
+    //     res.status(500).send({ message: "Internal server error" });
+    //   }
+    // });
+
+    app.get("/upcoming-expiry-foods", async (req, res) => {
+      const toDayDate = new Date().toISOString().split("T")[0];
+      try {
+        const foods = await foodStored
+          .find({ expiryDate: { $gt: toDayDate } })
+          .sort({ expiryDate: 1 })
+          .limit(6)
+          .toArray();
+        res.send(foods);
+      } catch (error) {
+        res.status(500).send({ message: "Internal server error" });
+      }
+    });
+
+    // date expire
+    app.get("/date-expire-food", async (req, res) => {
+      try {
+        const toDayDate = new Date().toISOString().split("T")[0];
+        const expireFood = await foodStored
+          .find({ expiryDate: { $lte: toDayDate } })
+          .sort({ expiryDate: 1 })
+          .toArray();
+
+        res.send(expireFood);
+      } catch (error) {
+        res.status(500).send({ message: "Internal server error" });
+      }
+    });
+
     // post group data
     app.post("/add-food", async (req, res) => {
       const addFood = req.body;
-      const result = await foodStored.insertOne(addFood);
+      const foodDate = req.body;
+      const now = new Date();
+      const foodAddedDate = now.toISOString().split("T")[0];
+      // food added date
+
+      addFood.foodAddedDate = foodAddedDate;
+      const result = await foodStored.insertOne(addFood, foodDate);
       res.send(result);
     });
+
+    // added
+
+    // app.post("/foodDetails/:id/comment", async (req, res) => {
+    //   const id = req.params.id;
+    //   const commentText = req.body.comment;
+
+    //   try {
+    //     const commentDoc = {
+    //       foodId: new ObjectId(id),
+    //       comment: commentText,
+    //       commentedAt: new Date().toISOString(),
+    //     };
+
+    //     const result = await foodStored.updateOne(commentDoc);
+    //     res.send(result);
+    //   } catch (error) {
+    //     console.error("Error adding comment:", error);
+    //     res.status(500).send({ message: "Internal server error" });
+    //   }
+    // });
 
     // updated items
     // update
