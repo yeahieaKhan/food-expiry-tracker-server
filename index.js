@@ -4,7 +4,7 @@ const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const app = express();
-const port = process.env.PORT || 3000;
+const port = 3000;
 const cookieParser = require("cookie-parser");
 
 //middleware
@@ -12,7 +12,7 @@ const cookieParser = require("cookie-parser");
 app.use(express.json());
 app.use(
   cors({
-    origin: ["https://foot-expiry-tracker-syster.web.app"],
+    origin: ["http://localhost:5173"],
     credentials: true,
   })
 );
@@ -177,19 +177,33 @@ async function run() {
       const id = req.params.id;
 
       try {
-        const query = { _id: new ObjectId(id) };
-        const foodItem = await foodStored.findOne(query);
+        const result = await foodStored
+          .aggregate([
+            { $match: { _id: new ObjectId(id) } },
+            {
+              $project: {
+                comment: {
+                  $sortArray: {
+                    input: "$comment",
+                    sortBy: { commentedAt: -1 },
+                  },
+                },
+              },
+            },
+          ])
+          .toArray();
 
-        if (!foodItem) {
+        if (!result.length) {
           return res.status(404).send({ message: "Food item not found" });
         }
 
-        res.send(foodItem.comment || []);
+        res.send(result[0].comment);
       } catch (error) {
         console.error("Error retrieving comments:", error);
         res.status(500).send({ message: "Internal server error" });
       }
     });
+
     // post group data
     app.post("/add-food", logger, verifyToken, async (req, res) => {
       console.log("cookie in food", req.cookies);
